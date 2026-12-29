@@ -1,0 +1,2 @@
+Po tym fragmencie gracz sam potrafi okrążyć radar pod ostrzałem, bo zauważył, że czerwone pociski lecą po prostej, a działko śledzi cel.
+Start na południu. Z prawej łatwy radar, na zachodzie pojedyncza bateria, na północy dwie. Wybór między ostrzałem radaru i eliminacją osłony. Baza naprawia kadłub. Po trzech radarach wróć na H. Utrata kadłuba kończy lot. Sprawdź oba zakończenia, pauzę, ponowny lot i dotyk.
