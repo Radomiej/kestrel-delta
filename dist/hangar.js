@@ -2,14 +2,9 @@
   const key = 'kestrel.fleet.v1'
   const regions = ['Delta', 'Atol', 'Bastion']
   const gear = [
-    ['gun', 'Działko', 'Obrażenia na strzał', 'M2 9h12v8H2zm12 2h9v4h-9zM3 5h9v3H3zm2 13h5v4H5z'],
-    ['armor', 'Pancerz', 'Wytrzymałość kadłuba', 'M12 1L2 5v6q1 8 10 12 9-4 10-12V5zm0 4v14q-6-3-6-9V8z'],
-    [
-      'rocket',
-      'Rakiety',
-      'Obrażenia na salwę',
-      'M6 12L15 3 22 2 21 9 12 18 11 22 8 19 5 16 2 13ZM4 18L1 23 7 21Z',
-    ],
+    ['gun', 'Działko', 'Obrażenia na strzał'],
+    ['armor', 'Pancerz', 'Wytrzymałość'],
+    ['rocket', 'Rakiety', 'Obrażenia'],
   ]
   const f = (window.fleet = { region: 1, parts: 0, gun: 1, armor: 1, rocket: 1 })
   let stamp = Date.now(),
@@ -42,7 +37,7 @@
     f.parts += n
     stamp += elapsed * 60000
     save()
-    if (dialog.open) draw()
+    if (dialog.open && !dialog.querySelector('#garage')) draw()
   }
   window.earn = (n) => {
     if (Number.isSafeInteger(n) && n > 0) {
@@ -88,25 +83,29 @@
   dialog.id = 'bay'
   dialog.setAttribute('aria-label', 'Hangar')
   document.body.append(dialog)
-  const svg = (path) =>
-    '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="' + path + '"/></svg>'
   function draw() {
     dialog.innerHTML = `
-    <header><strong>HANGAR</strong><div class="stock">${svg('M6 2h12l6 10-6 10H6L0 12zm3 6-2 4 2 4h6l2-4-2-4z')} ${f.parts} CZ.</div></header>
-    <div class="flow">${regions.map((r, i) => '<span class="' + (i + 1 < f.region ? 'done' : i + 1 === f.region ? 'here' : '') + '">' + (i + 1 < f.region ? '✓ ' : '0' + (i + 1) + ' ') + r + '</span>').join('')}</div>
+    <header><strong>HANGAR</strong><div class="stock">${icon('parts')} ${f.parts}</div></header>
+    ${previewMarkup(paintId)}
+    <div class="flow">${regions.map((r, i) => '<span class="' + (savedStars[i + 1] > 0 ? 'done' : i + 1 === f.region ? 'here' : '') + '">' + (savedStars[i + 1] > 0 ? '✓ ' : '0' + (i + 1) + ' ') + r + '</span>').join('')}</div>
     ${gear
-      .map(([k, name, info, path]) => {
+      .map(([k, name, info]) => {
         const level = f[k],
           cost = level * 40,
           step = { gun: 4, armor: 35, rocket: 45 }[k],
           stat = { gun: 9, armor: 100, rocket: 85 }[k] + (level - 1) * step
-        return `<div class="unit">${svg(path)}
-      <div>${name} · ${level}<small>${info} · ${stat}${level < 5 ? ' → ' + (stat + step) : ''}</small><div class="level">${[1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= level ? 'on' : '') + '"></i>').join('')}</div></div>
-      <button data-k="${k}" ${level >= 5 || f.parts < cost ? 'disabled' : ''}>${level >= 5 ? 'MAKS.' : '<small>Ulepsz</small>' + cost + ' cz.'}</button></div>`
+        return `<div class="unit">${icon(k, 28)}
+      <div>${name} · ${level}<small><span class="sr">${info}</span>${stat}${level < 5 ? ' → ' + (stat + step) : ''}</small><div class="level">${[1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= level ? 'on' : '') + '"></i>').join('')}</div></div>
+      <button aria-label="Ulepsz: ${name}, ${cost} części" data-k="${k}" ${level >= 5 || f.parts < cost ? 'disabled' : ''}>${level >= 5 ? 'MAKS.' : icon('up', 17) + cost + icon('parts', 15)}</button></div>`
       })
       .join('')}
-    <small class="note">${income ? '<b>+' + income + ' cz. z produkcji bazy</b><br>' : ''}Baza produkuje ${f.region} cz./min, także offline przez 2 godz.${persistent ? '' : '<br>Zapis lokalny jest niedostępny.'}</small>
-    <button class="leave">WRÓĆ</button>`
+    <small class="note"><b>${progressHint()}</b><br>${income ? '+' + income + ' · ' : ''}${icon('clock', 14)} ${f.region} ${icon('parts', 14)}/min · 2 h offline${persistent ? '' : '<br>Brak zapisu lokalnego'}</small>
+    <div class="bayActions"><button id="paint">${icon('paint')} Kolory</button><button class="leave">${icon('back')} Wróć</button></div>`
+    previewModel(paintId)
+    dialog
+      .querySelectorAll('.level i.on')
+      .forEach((el, i) => el.style.setProperty('--delay', (i % 5) * 55 + 'ms'))
+    $('paint').onclick = () => paintShop(dialog, draw)
     dialog.querySelector('.leave').onclick = () => dialog.close()
     for (const btn of dialog.querySelectorAll('[data-k]'))
       btn.onclick = () => {
@@ -118,6 +117,7 @@
         save()
         draw()
         audio('lock')
+        dialog.querySelector('.blueprint').classList.add('riseMark')
         dialog
           .querySelector('[data-k="' + k + '"]')
           .closest('.unit')

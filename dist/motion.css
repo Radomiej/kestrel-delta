@@ -373,3 +373,332 @@ article * {
 #panel article * {
   touch-action: pan-y;
 }
+#bay .blueprint {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+  gap: 12px;
+  border-radius: 6px;
+  border: 1px solid #8ccddd33;
+  background:
+    radial-gradient(circle at 25%, #398ea04f, transparent 58%),
+    repeating-linear-gradient(90deg, transparent 0 16px, #9df1ff0b 16px 17px),
+    repeating-linear-gradient(transparent 0 16px, #9df1ff0b 16px 17px), #051a28;
+  overflow: hidden;
+}
+#bay .blueprint canvas {
+  width: 44%;
+  max-width: 175px;
+  height: auto;
+}
+#bay .blueprint b {
+  font: bold 12px monospace;
+  letter-spacing: 0.045em;
+}
+#bay .blueprint strong {
+  display: block;
+  font-size: 23px;
+  margin: 3px 0;
+}
+#bay .blueprint small {
+  color: #ffcb35;
+}
+#bay .flow {
+  margin: 8px 0;
+}
+#bay .unit {
+  padding: 9px 0;
+}
+#bay .note {
+  font-size: 12px;
+  margin: 6px 0 12px;
+}
+#bay .bayActions {
+  display: flex;
+  gap: 8px;
+}
+#bay .bayActions button {
+  flex: 1;
+  font-size: 13px;
+  width: auto;
+}
+#bay #paint {
+  background: #193e52;
+}
+#bay .paints {
+  display: flex;
+  gap: 4px;
+  margin: 15px 0;
+}
+#bay .paints button {
+  min-width: 0;
+  flex: 1;
+  letter-spacing: 0;
+  font-size: 12px;
+  padding: 8px 1px;
+}
+#bay .paints button[aria-pressed='true'] {
+  border-color: #ffca32;
+  box-shadow: inset 0 0 0 1px #ffca32;
+  color: #ffca32;
+}
+#bay .paints i {
+  width: 72%;
+  height: 28px;
+  display: block;
+  margin-bottom: 9px;
+  clip-path: polygon(25% 0, 100% 0, 75% 100%, 0% 100%);
+}
+#bay .paints small {
+  font-size: 11px;
+  margin-top: 4px;
+}
+#bay .offer {
+  font-size: 15px;
+  line-height: 1.55;
+  text-align: center;
+  padding: 8px;
+}
+#confirmPaint,
+#garage {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 13px;
+}
+#confirmPaint {
+  background: #ffca32;
+  color: #041c2b;
+}
+#confirmPaint:disabled {
+  background: #284453;
+  color: #c1d9e8;
+  cursor: default;
+}
+.afterFlight {
+  margin-top: 12px;
+  font-size: 14px;
+  color: #7df1c8;
+  font-weight: 700;
+}
+.riseMark {
+  animation: upgrade 0.55s ease-out;
+}
+@media (max-height: 700px) {
+  #bay {
+    padding: 12px;
+  }
+  #bay .blueprint canvas {
+    max-width: 128px;
+  }
+  #bay .flow span {
+    padding: 6px 0;
+  }
+  #bay .unit {
+    padding: 6px 0;
+  }
+  #bay .blueprint {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 365px) {
+  #bay .blueprint b {
+    font-size: 10px;
+  }
+  #bay .unit {
+    font-size: 14px;
+  }
+  #bay .paints button {
+    font-size: 11px;
+  }
+}
+#details small.manual {
+  color: #7df1c8;
+  font-size: 12px;
+}
+#panel[data-mode='end'] .afterFlight + small {
+  margin-top: 5px;
+}
+svg.symbol {
+  display: inline-block;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+#menu .nav svg.symbol {
+  display: block;
+  color: #ffcb35;
+}
+#menu .nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 6px;
+}
+#auto {
+  display: flex;
+  gap: 2px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+  min-height: 54px;
+}
+#auto.on .symbol {
+  animation: pilotPulse 1.6s ease-in-out infinite;
+}
+#rocket.ready svg {
+  animation: ready 0.45s var(--pop);
+}
+#panel #extra,
+#bay .bayActions button,
+#bay .unit button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-transform: uppercase;
+}
+#panel #extra {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+#bay .unit button {
+  min-width: 80px;
+  gap: 3px;
+}
+#bay .unit > svg {
+  color: #8fdded;
+  display: block;
+}
+#bay .unit button:disabled {
+  opacity: 0.85;
+}
+#bay .upgraded .level i.on {
+  animation-delay: var(--delay);
+  animation-fill-mode: backwards;
+}
+#bay .riseMark canvas {
+  animation: bank 0.62s var(--ease);
+}
+#bay .riseMark b {
+  display: inline-block;
+  animation: medal 0.52s var(--pop);
+}
+#bay .paints button[aria-pressed='true'] i {
+  animation: ready 0.4s var(--ease);
+}
+#bay .offer {
+  animation: rise 0.36s var(--ease);
+}
+#bay:has(.paints) canvas {
+  animation: bank 0.46s var(--ease);
+}
+#bay .stock {
+  font-variant-numeric: tabular-nums;
+}
+#bay .flow span {
+  padding: 7px 0;
+}
+#bay .unit {
+  font-size: 15px;
+}
+#bay .note b {
+  line-height: 2;
+}
+#bay .level i {
+  width: 15px;
+}
+#bay .paints small {
+  line-height: 1.5;
+}
+.stats span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  animation: rise 0.46s var(--ease) backwards;
+}
+.stats .symbol {
+  color: #92cfe3;
+}
+.stats strong {
+  margin: 0;
+  font-size: 21px;
+}
+.stats span:nth-child(2) {
+  animation-delay: 0.1s;
+}
+.stats span:nth-child(3) {
+  animation-delay: 0.2s;
+}
+.stats span:last-child .symbol {
+  color: #7df1c8;
+}
+.awards span {
+  font-size: 12px;
+}
+.afterFlight {
+  animation: rise 0.55s 0.3s var(--ease) backwards;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@keyframes bank {
+  from {
+    transform: translate(-9%, 8%) rotate(-18deg) scale(0.8);
+    opacity: 0.45;
+  }
+  60% {
+    transform: translate(1%, 0) rotate(4deg) scale(1.05);
+  }
+}
+@keyframes ready {
+  from {
+    transform: scale(0.62) rotate(-22deg);
+  }
+}
+@keyframes pilotPulse {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@media (max-height: 500px) {
+  #menu .nav button {
+    flex-direction: row;
+  }
+  #auto {
+    min-height: 42px;
+    flex-direction: row;
+  }
+  #menu .nav svg.symbol {
+    width: 16px !important;
+    height: 16px !important;
+  }
+}
+@media (max-width: 365px) {
+  #panel #extra {
+    font-size: 12px;
+  }
+  .stats strong {
+    font-size: 17px;
+  }
+  #bay .unit > svg {
+    width: 22px !important;
+  }
+  #menu .nav button {
+    font-size: 10px;
+  }
+  #bay .unit {
+    font-size: 14px;
+  }
+}

@@ -170,52 +170,72 @@ function terrain(level) {
       }
     }
   }
-  decorateMap()
+  decorateMap(level)
   oval(home.x, home.y, 53, '#344751')
   ring(home.x, home.y, 48, yellow, 4)
   label('H', home.x, home.y, 58, yellow)
   c = screenCtx
 }
-function heli(x, y, a) {
-  local(x - 16 * altitude, y + 43 * altitude, a, () => {
+function heli(x, y, a, id = paintId, preview = false) {
+  const scheme = liveries[id],
+    stripe = scheme.trim
+  const lift = preview ? 0 : altitude,
+    bank = preview ? 0 : p.bank,
+    spin = preview ? 0.48 : p.rotor
+
+  local(x - 16 * lift, y + 43 * lift, a, () => {
     oval(0, 0, 17, '#09233566', 49)
     rect(-42, -6, 84, 12, '#09233566')
   })
-  local(x, y + 3 * Math.sin(time * 5) * altitude, a, () => {
-    let scale = 0.73 + 0.27 * altitude
-    c.scale(scale * (1 - 0.09 * Math.abs(p.bank)), scale)
-    c.transform(1, 0, p.bank * 0.09, 1, 0, 0)
+  local(x, y + 3 * Math.sin((time || 0) * 5) * lift, a, () => {
+    let scale = 0.73 + 0.27 * lift
+    c.scale(scale * (1 - 0.09 * Math.abs(bank)), scale)
+    c.transform(1, 0, bank * 0.09, 1, 0, 0)
     poly('#253038', -10, 15, -4, 71, 4, 71, 10, 15)
-    rect(-3, 38, 6, 8, yellow)
+    rect(-3, 38, 6, 8, stripe)
     rect(-19, 57, 38, 6, '#323c40')
     rect(-3, 59, 6, 16, '#111f28')
     for (let i of [-1, 1]) {
       c.save()
       c.scale(i, 1)
       poly('#1f2c33', 9, -10, 43, 0, 42, 12, 10, 10)
-      rect(21, -3, 6, 13, yellow)
+      rect(21, -3, 6, 13, stripe)
       rect(31, -12, 10, 29, '#142733')
-      rect(32, -10, 6, 22, '#69715b')
-      rect(31, -9, 10, 5, yellow)
+      rect(32, -10, 6, 22, scheme.hull)
+      rect(31, -9, 10, 5, stripe)
       rect(11, -15, 11, 39, '#34434a')
-      rect(12, -13, 6, 29, '#838862')
+      rect(12, -13, 6, 29, scheme.hull)
       rect(13, 17, 7, 10, '#17252c')
+      if (fleet.gun > 1) {
+        rect(10, -38 - fleet.gun, 4, 22, '#1c3038')
+        rect(11, -38 - fleet.gun, 2, 6, stripe)
+        if (fleet.gun >= 4) rect(16, -39, 3, 23, '#0e202e')
+      }
+      if (fleet.armor > 1) {
+        poly(scheme.shade, 15, -18, 23, -12, 24, 16, 15, 23)
+        for (let j = 1; j < fleet.armor; j++) rect(16, -11 + j * 5, 6, 2, stripe)
+      }
+      if (fleet.rocket > 1) {
+        rect(40, -13, 7, 28, '#172a35')
+        rect(41, -10, 5, 21, scheme.hull)
+        for (let j = 1; j < fleet.rocket; j++) rect(41, -12 + j * 5, 5, 2, stripe)
+      }
       c.restore()
     }
     poly('#182c39', -15, -22, -9, -41, 0, -48, 10, -41, 16, -22, 14, 24, 0, 37, -14, 24)
-    poly('#7d815b', -14, -21, -8, -39, 0, -45, 10, -38, 14, -20, 11, 22, 0, 32, -12, 21)
-    poly('#454f42', 0, -44, 11, -37, 14, -20, 11, 22, 0, 32)
+    poly(scheme.hull, -14, -21, -8, -39, 0, -45, 10, -38, 14, -20, 11, 22, 0, 32, -12, 21)
+    poly(scheme.shade, 0, -44, 11, -37, 14, -20, 11, 22, 0, 32)
     poly('#102436', -12, -19, -7, -37, 6, -37, 12, -19, 8, -9, -8, -9)
     poly('#4890ad', -10, -22, -6, -35, 1, -35, -5, -22)
     rect(-11, -20, 22, 3, '#232e32')
     rect(-2, -36, 3, 21, '#222b30')
-    rect(-7, -41, 14, 4, yellow)
-    local(0, 0, p.rotor, () => {
+    rect(-7, -41, 14, 4, stripe)
+    local(0, 0, spin, () => {
       ring(0, 0, 63, '#ffffff27')
       for (let i = 0; i < 4; i++) {
         c.rotate(pi / 2)
         rect(0, -3, 66, 5, '#0e1e28bb')
-        rect(58, -3, 7, 5, '#ffca4399')
+        rect(58, -3, 7, 5, stripe)
         poly('#dae8de24', 0, 0, 65, 2, 63, 15)
       }
     })
@@ -273,11 +293,20 @@ rotor.loop = true
 rotor.volume = 0.19
 let lastBoom = -100
 const voices = new Set()
+const channels = new Map()
 function audio(n) {
   if (muted || document.hidden || voices.size > 14) return
   if (n === 'boom' && performance.now() - lastBoom < 95) return
   if (n === 'boom') lastBoom = performance.now()
-  let a = sounds[n].cloneNode()
+  if (!channels.has(n)) channels.set(n, [sounds[n]])
+  let pool = channels.get(n)
+  let a = pool.find((channel) => !voices.has(channel))
+  if (!a) {
+    if (pool.length >= 5) return
+    a = sounds[n].cloneNode()
+    pool.push(a)
+  }
+  if (a.currentTime > 0) a.currentTime = 0
   a.volume = { boom: 0.23, gun: 0.17, lock: 0.53, launch: 0.67, clear: 0.58 }[n]
   voices.add(a)
   a.onended = () => voices.delete(a)
@@ -359,6 +388,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
 let region,
   auto = false
 function pilot(b) {
+  if (b && mode === 'flight') p.assisted = true
   if (auto !== b && region === 1) ttl = 0
   auto = b
   $('auto').classList.toggle('on', b)

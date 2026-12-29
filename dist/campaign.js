@@ -88,20 +88,29 @@ function missionMap() {
           n +
           '" ' +
           (locked ? 'disabled' : '') +
-          '><span class="rank">0' +
-          n +
+          '><span class="rank">' +
+          icon(locked ? 'lock' : flightIcon[n], 26) +
           '</span><span><b>' +
           regionNames[n] +
           ' · ' +
           name +
           '</b><small>' +
-          (locked ? 'Ukończ poprzednią misję' : brief) +
+          (locked
+            ? 'Ukończ poprzednią misję'
+            : brief + '<small class="manual">' + manualHint(n) + '</small>') +
           '</small></span><em>' +
           (locked ? '—' : stars(savedStars[n])) +
           '</em></button>'
         )
       })
-      .join('') + '<small>Odznaki za powrót, czas i straty do 50% pancerza.</small>',
+      .join('') +
+      '<small>' +
+      icon('pad', 16) +
+      ' Powrót　' +
+      icon('clock', 16) +
+      ' Czas　' +
+      icon('armor', 16) +
+      ' Straty ≤ 50%</small>',
     'WRÓĆ',
     menu,
   )
@@ -114,7 +123,7 @@ function start(level) {
   if (!missions[level] || level > fleet.region) return
   region = level
   bases.splice(0, 3, ...missions[level].sites)
-  terrain(level)
+  prepareTerrain(level)
   let max = 100 + 35 * (fleet.armor - 1)
   p = {
     ...home,
@@ -163,12 +172,12 @@ function start(level) {
   audio('lock')
   notify(
     region === 2
-      ? 'Utrzymaj pozycję w zielonym kręgu'
+      ? 'Zawiśnij w kręgu'
       : region === 3
         ? 'Wyłącz obie stacje osłony'
         : matchMedia('(pointer:coarse)').matches
-          ? 'Przeciągnij palcem lub włącz AUTO'
-          : 'Leć klawiszami WASD lub włącz AUTO',
+          ? 'Przeciągnij lub włącz AUTO'
+          : 'WASD lub AUTO',
   )
   ttl = 4
 }
@@ -202,11 +211,15 @@ function end(win) {
   $('rocket').hidden = $('auto').hidden = $('tools').hidden = true
 }
 function report() {
+  const manual = finish.win && !p.assisted
+  const pilotBonus = manual && !manualTimes[region] ? 60 : 0
+  const record = manual && recordFlight(region, missionTime)
   let win = finish.win,
-    bonus = win ? 40 * region : 0,
+    bonus = win ? 40 * region + pilotBonus : 0,
     m = missions[region],
     fast = missionTime <= m.limit,
     healthy = damage <= p.max / 2
+  const oldTotal = medalsTotal()
   let medals = win ? 1 + Number(fast) + Number(healthy) : 0
   if (win) {
     earn(bonus)
@@ -218,7 +231,11 @@ function report() {
   }
   let finale = win && region === 3
   let next = win ? region + 1 : region
-  let awards = ['Powrót', 'Do ' + m.limit + ' s', 'Straty ≤ 50%']
+  let awards = [
+    icon('pad', 16) + ' Baza',
+    icon('clock', 16) + ' ' + m.limit + ' s',
+    icon('armor', 16) + ' ≤ 50%',
+  ]
   let tiles = awards
     .map(
       (name, i) =>
@@ -241,29 +258,51 @@ function report() {
       '</div><div class="awards">' +
       tiles +
       '</div>' +
-      '<div class="stats"><span><strong>' +
+      '<div class="stats"><span aria-label="Czas">' +
+      icon('clock') +
+      '<strong>' +
       Math.ceil(missionTime) +
-      ' s</strong>Czas lotu</span><span><strong>' +
+      ' s</strong></span><span aria-label="Zniszczone cele">' +
+      icon('target') +
+      '<strong>' +
       kills +
-      '</strong>Cele zniszczone</span><span><strong id="reward">+' +
+      '</strong></span><span aria-label="Części">' +
+      icon('parts') +
+      '<strong id="reward">+' +
       (score + bonus) +
-      '</strong>Części</span></div>' +
+      '</strong></span></div>' +
       '<small>' +
       (finale
         ? 'Kampania ukończona · ' + savedStars.reduce((a, b) => a + b, 0) + '/9 odznak'
         : win
-          ? 'Premia za powrót +' + bonus + ' cz. · Najlepsza seria ×' + highest
-          : 'Zachowujesz części. Ulepsz maszynę w hangarze.') +
+          ? icon('pad', 16) + ' +' + 40 * region + '　' + icon('fire', 16) + ' ×' + highest
+          : 'Części zostają w hangarze.') +
       '</small>',
     finale ? 'WYBIERZ MISJĘ' : win ? 'DALEJ  ›  ' + regionNames[next].toUpperCase() : 'SPRÓBUJ PONOWNIE',
     () => (finale ? missionMap() : start(next)),
   )
+  const unlock = Object.values(liveries).find((l) => l.stars > oldTotal && l.stars <= medalsTotal())
+  const tip = document.createElement('div')
+  tip.className = 'afterFlight'
+  tip.textContent = unlock ? 'Nowy kolor · ' + unlock.name : '★ ' + medalsTotal() + '/9  ·  ' + progressHint()
+  $('details').append(tip)
+  if (win) {
+    const line = document.createElement('small')
+    line.textContent = pilotBonus
+      ? 'Bez AUTO · +60 cz.'
+      : record
+        ? 'Nowy rekord! ' + manualHint(region)
+        : 'Wyzwanie · ' + manualHint(region)
+    $('details').append(line)
+  }
   $('extra').hidden = false
-  $('extra').textContent = 'HANGAR  ·  ' + fleet.parts + ' CZ.'
+  $('extra').innerHTML = icon('base') + ' Hangar · ' + badge() + '　' + icon('parts', 17) + ' ' + fleet.parts
   $('extra').onclick = () =>
     hangar(() => {
-      $('extra').textContent = 'HANGAR  ·  ' + fleet.parts + ' CZ.'
+      $('extra').innerHTML =
+        icon('base') + ' Hangar · ' + badge() + '　' + icon('parts', 17) + ' ' + fleet.parts
     })
+  warmUp(fleet.region)
   let node = $('reward'),
     begin = performance.now()
   function count(now) {

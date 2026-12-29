@@ -1,6 +1,6 @@
 const mint = '#63ffd2',
   sea = ['', '#107b93', '#0f8b8b', '#245777']
-function decorateMap() {
+function decorateMap(level) {
   for (let [x, y] of [[home.x, home.y], ...bases]) {
     local(x, y, 0, () => {
       for (let side of [-1, 1]) {
@@ -18,7 +18,7 @@ function decorateMap() {
         block(65 + j * 12, -20, 11, 11, 8, '#ce914f')
         rect(68 + j * 12, -26, 2, 9, '#805d38')
       }
-      if (region === 3 && x !== home.x)
+      if (level === 3 && x !== home.x)
         for (let side of [-1, 1]) {
           for (let i = -2; i <= 2; i++) block(145 * side - 7, i * 37, 16, 34, 14, '#819298')
           for (let i of [-1, 1]) block(145 * side - 14, i * 106, 28, 30, 27, '#445868')
@@ -147,7 +147,13 @@ function drawEffects() {
   }
 }
 function world(goal) {
-  c.drawImage(map, 0, 0)
+  const hw = Math.ceil(W / (2 * Z)) + 12,
+    hh = Math.ceil(H / (2 * Z)) + 12
+  const left = Math.max(0, Math.floor(p.x) - hw),
+    top = Math.max(0, Math.floor(p.y) - hh)
+  const width = Math.min(map.width - left, 2 * hw),
+    height = Math.min(map.height - top, 2 * hh)
+  c.drawImage(map, left, top, width, height, left, top, width, height)
   for (let [x, y] of [[home.x, home.y], ...bases]) {
     for (let j = 0; j < 4; j++) {
       let a = (j * pi) / 2,
@@ -229,7 +235,14 @@ function world(goal) {
   }
   drawEffects()
 }
+const radar = document.createElement('canvas')
+radar.width = radar.height = 250
+let radarLevel = 0
 function minimap(list) {
+  if (radarLevel !== region) {
+    radar.getContext('2d').drawImage(map, 100, 0, 2400, 2200, 0, 0, 250, 250)
+    radarLevel = region
+  }
   let R = W < 600 ? 44 : H < 500 ? 45 : 62
   local(W - R - 15, 68 + R, 0, () => {
     oval(0, 0, R + 4, '#102632')
@@ -238,7 +251,7 @@ function minimap(list) {
     c.beginPath()
     c.arc(0, 0, R, 0, tau)
     c.clip()
-    c.drawImage(map, 100, 0, 2400, 2200, -R, -R, 2 * R, 2 * R)
+    c.drawImage(radar, -R, -R, 2 * R, 2 * R)
     let xx = (x) => ((x - 1300) * R) / 1200,
       yy = (y) => ((y - 1100) * R) / 1100
     for (let u of units) if (u.h > 0) oval(xx(u.x), yy(u.y), 1.9, '#a5211a')
@@ -260,7 +273,7 @@ function flyLoot() {
     if (coin.t < 0) continue
     let q = clamp(coin.t / 0.84),
       w = 1 - Math.cos((q * pi) / 2)
-    let x = (W / 2 + (coin.x - p.x) * Z + coin.dx * ease(q * 3)) * (1 - w) + 127 * w
+    let x = (W / 2 + (coin.x - p.x) * Z + coin.dx * ease(q * 3)) * (1 - w) + (Math.min(W - 115, 223) - 50) * w
     let y = (H / 2 + (coin.y - p.y) * Z) * (1 - w) + 34 * w - Math.sin(q * pi) * 65
     local(x, y, q * 4, () => {
       poly('#ffbe20', -6, 0, -3, -5, 3, -5, 6, 0, 3, 5, -3, 5)
@@ -269,26 +282,61 @@ function flyLoot() {
     })
   }
 }
+let prevGoal = '',
+  goalAt = 0,
+  prevChain = 0,
+  chainAt = 0,
+  prevParts = 0,
+  partsAt = 0
+function pop(at) {
+  if (reduced.matches) return 1
+  const q = clamp((time - at) / 0.42)
+  return 1 + 0.34 * Math.sin(q * pi) * (1 - q)
+}
 function hud(list, goal) {
+  const title = objective(list)
+  if (prevGoal !== title) {
+    prevGoal = title
+    goalAt = time
+  }
+  if (prevChain !== chain) {
+    prevChain = chain
+    chainAt = time
+  }
+  if (prevParts !== fleet.parts) {
+    prevParts = fleet.parts
+    partsAt = time
+  }
+
   let a = angle(p, goal),
-    d = Math.min(145, H * 0.25, W * 0.31)
+    d = Math.min(145, H * 0.25, W * 0.31) + (reduced.matches ? 0 : 4 * Math.sin(time * 5))
   if (dist(p, goal) * Z > d + 40)
     local(W / 2 + Math.cos(a) * d, H / 2 + Math.sin(a) * d, a, () => {
       poly('#17272a', 19, 0, -10, -14, -6, 0, -10, 14)
       poly(goal === home || region === 2 ? mint : yellow, 14, 0, -6, -10, -2, 0, -6, 10)
     })
-  plate(12, 12, Math.min(W - 115, 238), 62)
-  rect(12, 19, 4, 48, yellow)
-  label(regionNames[region].toUpperCase() + '   /   ' + fleet.parts + ' CZ.', 26, 30, 13, yellow, 'left')
-  label(objective(list), 26, 55, W < 350 ? 14 : 16, 'white', 'left')
+  let card = Math.min(W - 115, 223)
+  plate(12, 12, card, 62)
+  let current = goal === home ? 'pad' : goal.boss ? 'target' : flightIcon[region]
+  let color = goal === home || region === 2 ? mint : yellow
+  glyph(current, 37, 43, 26 * pop(goalAt), color)
+  label(regionNames[region].toUpperCase(), 60, 31, 12, color, 'left')
+  glyph('parts', card - 50, 31, 15 * pop(partsAt), yellow)
+  label(fleet.parts, card - 38, 31, 13, yellow, 'left')
+  label(title, 60, 55, Math.min(15, (card - 50) / 10.5), 'white', 'left')
+  for (let i = 0; i < 3; i++) {
+    let step = region === 3 ? units.filter((u) => u.r && u.h <= 0).length : 3 - list.length
+    rect(16 + (i * (card - 6)) / 3, 71, (card - 10) / 3, 3, i < step ? mint : '#355566')
+  }
   minimap(list)
   flyLoot()
   if (H > 480) {
     let seconds = Math.ceil(missionTime),
       remain = missions[region].limit - seconds
     plate(12, 82, 102, 29)
+    glyph('clock', 29, 96, 16, yellow)
     label(
-      '★  ' + seconds + ' / ' + missions[region].limit + ' s',
+      '    ' + seconds + ' / ' + missions[region].limit + ' s',
       63,
       97,
       13,
@@ -297,9 +345,10 @@ function hud(list, goal) {
   }
   if (chain > 1 && chainTime > 0) {
     let y = H > 480 ? 118 : 82
-    plate(12, y, 102, 32)
-    label('SERIA  ×' + chain, 63, y + 15, 14, yellow)
-    rect(16, y + 28, (94 * chainTime) / 2.8, 3, yellow)
+    plate(12, y, 84, 32)
+    glyph('fire', 32, y + 15, 19 * pop(chainAt), '#ff9627')
+    label('×' + chain, 66, y + 15, 16 * pop(chainAt), yellow)
+    rect(16, y + 28, (76 * chainTime) / 2.8, 3, yellow)
   }
   if (stick || matchMedia('(pointer:coarse)').matches) {
     let { x, y, a, b } = stick || { x: W * 0.24, y: H - 110, a: 0, b: 0 },
@@ -310,16 +359,26 @@ function hud(list, goal) {
   }
   let y = H - (W < 600 ? 22 : 31)
   let picking = rescues.find((r) => r.progress < 1 && dist(p, r) < 90)
-  let info = picking
-    ? 'Utrzymaj pozycję · ' + Math.floor(100 * picking.progress) + '%'
+  const info = picking
+    ? 'Zawiśnij · ' + Math.floor(100 * picking.progress) + '%'
     : repairing
-      ? 'Naprawa kadłuba'
+      ? 'Naprawa'
       : ttl > 0
         ? tip
-        : 'DZIAŁKO  ' + fleet.gun + '    /    RAKIETY  ' + fleet.rocket
-  let w = Math.min(W - 14, Math.max(215, info.length * 8.6 + 20))
-  plate(W / 2 - w / 2, y - 17, w, 34)
-  label(info, W / 2, y, W < 360 ? 12 : 14, ttl > 0 ? yellow : 'white')
+        : ''
+  if (info) {
+    let w = Math.min(W - 12, Math.max(145, info.length * 8.6 + 48))
+    plate(W / 2 - w / 2, y - 17, w, 34)
+    glyph(picking ? 'rescue' : repairing ? 'wrench' : current, W / 2 - w / 2 + 20, y, 17, color)
+    label(info, W / 2 + 12, y, W < 360 ? 12 : 14, yellow)
+  } else {
+    plate(W / 2 - 110, y - 17, 220, 34)
+    label(badge(), W / 2 - 78, y, 13, yellow)
+    for (let [i, k] of ['gun', 'armor', 'rocket'].entries()) {
+      glyph(k, W / 2 - 35 + i * 51, y, 19, '#9bdeed')
+      label(fleet[k], W / 2 - 15 + i * 51, y, 15)
+    }
+  }
   if (time < 2.6 && !reduced.matches && H > 440) {
     let q = ease(time / 0.55),
       out = clamp((time - 2.1) / 0.5) ** 2
@@ -331,9 +390,10 @@ function hud(list, goal) {
     label(missions[region].name.toUpperCase(), W / 2, top + 45, 23)
     c.globalAlpha = 1
   }
-  let ammo = p.reload > 0 ? p.reload.toFixed(1) + ' s' : 'RAKIETA'
+  let ammo = p.reload > 0 ? p.reload.toFixed(1) + ' s' : '✓'
   if ($('ammo').textContent !== ammo) {
     $('ammo').textContent = ammo
+    $('rocket').classList.toggle('ready', p.reload <= 0)
     $('rocket').style.setProperty('--charge', clamp(1 - p.reload / 3) * 100 + '%')
   }
 }
@@ -381,6 +441,22 @@ function frame(now) {
   } else accumulator = 0
   requestAnimationFrame(frame)
 }
+// Warm one map while the menu or results are open. Never change active mission coordinates.
+let preparedLevel = 0
+function prepareTerrain(level) {
+  if (preparedLevel === level) return
+  bases.splice(0, 3, ...missions[level].sites)
+  terrain(level)
+  radar.getContext('2d').drawImage(map, 100, 0, 2400, 2200, 0, 0, 250, 250)
+  radarLevel = preparedLevel = level
+}
+function warmUp(level) {
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 120))
+  idle(() => {
+    if (mode === 'end' || mode === 'menu') prepareTerrain(level)
+  })
+}
+warmUp(fleet.region)
 sync()
 refreshMenu()
 requestAnimationFrame(frame)

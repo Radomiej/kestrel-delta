@@ -19,7 +19,7 @@
         sans-serif;
       overflow: hidden;
     }
-    canvas,
+    #world,
     section,
     #cover {
       position: fixed;
@@ -302,7 +302,7 @@
     </div>
     <footer><b>///</b> ARCHIPELAG DELTA &nbsp; • &nbsp; 07°12′ N &nbsp; 125°38′ E</footer>
   </section>
-  <button id="rocket" hidden>
+  <button id="rocket" aria-label="Wystrzel rakietę" hidden>
     <svg viewBox="0 0 24 24">
       <path d="M6 12L15 3 22 2 21 9 12 18 11 22 8 19 5 16 2 13ZM4 18L1 23 7 21Z" /></svg
     ><span id="ammo"></span>
@@ -323,9 +323,10 @@
     </article>
   </section>
   <button hidden id="auto">AUTO</button>
-  <script src="hangar.js"></script>
+  <script src="icons.js"></script><script src="hangar.js"></script>
   <script src="armor.js"></script>
   <script src="game.js"></script>
   <script src="campaign.js"></script>
+  <script src="progression.js"></script>
   <script src="view.js"></script>
 </html>
