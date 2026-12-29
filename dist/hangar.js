@@ -1,13 +1,20 @@
 ;(() => {
   const key = 'kestrel.fleet.v1'
-  const regions = ['Delta','Atol','Bastion']
+  const regions = ['Delta', 'Atol', 'Bastion']
   const gear = [
-    ['gun','Działko','Siła ostrzału','M2 9h12v8H2zm12 2h9v4h-9zM3 5h9v3H3zm2 13h5v4H5z'],
-    ['armor','Pancerz','Wytrzymałość kadłuba','M12 1L2 5v6q1 8 10 12 9-4 10-12V5zm0 4v14q-6-3-6-9V8z'],
-    ['rocket','Rakiety','Siła eksplozji','M6 12L15 3 22 2 21 9 12 18 11 22 8 19 5 16 2 13ZM4 18L1 23 7 21Z']
+    ['gun', 'Działko', 'Obrażenia na strzał', 'M2 9h12v8H2zm12 2h9v4h-9zM3 5h9v3H3zm2 13h5v4H5z'],
+    ['armor', 'Pancerz', 'Wytrzymałość kadłuba', 'M12 1L2 5v6q1 8 10 12 9-4 10-12V5zm0 4v14q-6-3-6-9V8z'],
+    [
+      'rocket',
+      'Rakiety',
+      'Obrażenia na salwę',
+      'M6 12L15 3 22 2 21 9 12 18 11 22 8 19 5 16 2 13ZM4 18L1 23 7 21Z',
+    ],
   ]
-  const f = window.fleet = {region:1,parts:0,gun:1,armor:1,rocket:1}
-  let stamp = Date.now(), income = 0, persistent = true
+  const f = (window.fleet = { region: 1, parts: 0, gun: 1, armor: 1, rocket: 1 })
+  let stamp = Date.now(),
+    income = 0,
+    persistent = true
   try {
     const data = JSON.parse(localStorage.getItem(key))
     if (data) {
@@ -15,25 +22,39 @@
         const max = k === 'region' ? 3 : k === 'parts' ? Number.MAX_SAFE_INTEGER : 5
         if (Number.isSafeInteger(data[k])) f[k] = Math.min(max, Math.max(f[k], data[k]))
       }
-      if (Number.isSafeInteger(data.stamp)) stamp = Math.min(stamp,data.stamp)
+      if (Number.isSafeInteger(data.stamp)) stamp = Math.min(stamp, data.stamp)
     }
-  } catch { persistent = false }
+  } catch {
+    persistent = false
+  }
   function save() {
-    try { localStorage.setItem(key,JSON.stringify({...f,stamp})) }
-    catch { persistent = false }
+    try {
+      localStorage.setItem(key, JSON.stringify({ ...f, stamp }))
+    } catch {
+      persistent = false
+    }
   }
   function collect() {
-    const elapsed = Math.floor((Date.now() - stamp)/60000)
+    const elapsed = Math.floor((Date.now() - stamp) / 60000)
     if (elapsed < 1) return
-    const n = Math.min(120,elapsed)*f.region
+    const n = Math.min(120, elapsed) * f.region
     income += n
     f.parts += n
-    stamp += elapsed*60000
+    stamp += elapsed * 60000
     save()
     if (dialog.open) draw()
   }
-  window.earn = n => { if(Number.isSafeInteger(n) && n > 0) { f.parts += n; save() } }
-  window.conquer = () => { collect(); f.region = Math.min(3,f.region+1); save() }
+  window.earn = (n) => {
+    if (Number.isSafeInteger(n) && n > 0) {
+      f.parts += n
+      save()
+    }
+  }
+  window.conquer = (level) => {
+    collect()
+    f.region = Math.min(3, Math.max(f.region, level + 1))
+    save()
+  }
   const styles = document.createElement('style')
   styles.textContent = `
   #bay{width:min(490px,96vw);max-width:96vw;max-height:96dvh;overflow:auto;box-sizing:border-box;padding:clamp(14px,4vw,27px);color:white;background:linear-gradient(#0b2b3df7,#041a27f2),url(carbon.png);border:1px solid #456574;border-top:4px solid #ffca32;border-radius:7px}
@@ -65,40 +86,58 @@
   document.head.append(styles)
   const dialog = document.createElement('dialog')
   dialog.id = 'bay'
-  dialog.setAttribute('aria-label','Hangar')
+  dialog.setAttribute('aria-label', 'Hangar')
   document.body.append(dialog)
-  const svg = path => '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="'+path+'"/></svg>'
+  const svg = (path) =>
+    '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="' + path + '"/></svg>'
   function draw() {
     dialog.innerHTML = `
     <header><strong>HANGAR</strong><div class="stock">${svg('M6 2h12l6 10-6 10H6L0 12zm3 6-2 4 2 4h6l2-4-2-4z')} ${f.parts} CZ.</div></header>
-    <div class="flow">${regions.map((r,i)=>'<span class="'+(i+1<f.region?'done':i+1===f.region?'here':'')+'">'+(i+1<f.region?'✓ ':'0'+(i+1)+' ')+r+'</span>').join('')}</div>
-    ${gear.map(([k,name,info,path])=>{
-      const level = f[k], cost = level*20
-      return `<div class="unit">${svg(path)}
-      <div>${name} · ${level}<small>${info}</small><div class="level">${[1,2,3,4,5].map(i=>'<i class="'+(i<=level?'on':'')+'"></i>').join('')}</div></div>
-      <button data-k="${k}" ${level>=5 || f.parts<cost?'disabled':''}>${level>=5?'MAKS.':'<small>Ulepsz</small>'+cost+' cz.'}</button></div>`
-    }).join('')}
-    <small class="note">${income?'<b>+'+income+' cz. z produkcji bazy</b><br>':''}Baza produkuje ${f.region} cz./min, także offline przez 2 godz.${persistent?'':'<br>Zapis lokalny jest niedostępny.'}</small>
+    <div class="flow">${regions.map((r, i) => '<span class="' + (i + 1 < f.region ? 'done' : i + 1 === f.region ? 'here' : '') + '">' + (i + 1 < f.region ? '✓ ' : '0' + (i + 1) + ' ') + r + '</span>').join('')}</div>
+    ${gear
+      .map(([k, name, info, path]) => {
+        const level = f[k],
+          cost = level * 40,
+          step = { gun: 4, armor: 35, rocket: 45 }[k],
+          stat = { gun: 9, armor: 100, rocket: 85 }[k] + (level - 1) * step
+        return `<div class="unit">${svg(path)}
+      <div>${name} · ${level}<small>${info} · ${stat}${level < 5 ? ' → ' + (stat + step) : ''}</small><div class="level">${[1, 2, 3, 4, 5].map((i) => '<i class="' + (i <= level ? 'on' : '') + '"></i>').join('')}</div></div>
+      <button data-k="${k}" ${level >= 5 || f.parts < cost ? 'disabled' : ''}>${level >= 5 ? 'MAKS.' : '<small>Ulepsz</small>' + cost + ' cz.'}</button></div>`
+      })
+      .join('')}
+    <small class="note">${income ? '<b>+' + income + ' cz. z produkcji bazy</b><br>' : ''}Baza produkuje ${f.region} cz./min, także offline przez 2 godz.${persistent ? '' : '<br>Zapis lokalny jest niedostępny.'}</small>
     <button class="leave">WRÓĆ</button>`
     dialog.querySelector('.leave').onclick = () => dialog.close()
-    for (const btn of dialog.querySelectorAll('[data-k]')) btn.onclick = () => {
-      const k = btn.dataset.k, cost = f[k]*20
-      if (f[k]>=5 || f.parts<cost) return
-      f.parts -= cost
-      f[k]++
-      save()
-      draw()
-    }
+    for (const btn of dialog.querySelectorAll('[data-k]'))
+      btn.onclick = () => {
+        const k = btn.dataset.k,
+          cost = f[k] * 40
+        if (f[k] >= 5 || f.parts < cost) return
+        f.parts -= cost
+        f[k]++
+        save()
+        draw()
+        audio('lock')
+        dialog
+          .querySelector('[data-k="' + k + '"]')
+          .closest('.unit')
+          .classList.add('upgraded')
+      }
   }
-  dialog.onkeydown = e => e.stopPropagation()
-  window.hangar = callback => {
+  dialog.onkeydown = (e) => e.stopPropagation()
+  window.hangar = (callback) => {
     collect()
     draw()
-    dialog.onclose = () => { income=0; if (typeof callback==='function') callback() }
+    dialog.onclose = () => {
+      income = 0
+      if (typeof callback === 'function') callback()
+    }
     dialog.showModal()
   }
   collect()
   save()
-  setInterval(collect,15000)
-  document.addEventListener('visibilitychange',()=> { if (!document.hidden) collect() })
+  setInterval(collect, 15000)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) collect()
+  })
 })()
